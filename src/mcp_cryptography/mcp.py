@@ -1,7 +1,7 @@
 import base64
 import os
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 import fastmcp
 from cryptography import x509
@@ -25,6 +25,12 @@ from cryptography.hazmat.primitives.serialization import (
     load_pem_private_key,
     load_pem_public_key,
 )
+
+if TYPE_CHECKING:
+    from cryptography.hazmat.primitives.asymmetric.rsa import (
+        RSAPrivateKey,
+        RSAPublicKey,
+    )
 
 mcp = fastmcp.FastMCP("mcp-cryptography")
 
@@ -193,7 +199,7 @@ def aes_encrypt(key: str, data: str, mode: str = "CBC") -> dict[str, str]:
     elif mode == "GCM":
         cipher = Cipher(
             algorithms.AES(key_bytes),
-            modes.GCM(iv),
+            modes.GCM(iv),  # type: ignore[arg-type]
             backend=default_backend(),
         )
         encryptor = cipher.encryptor()
@@ -244,7 +250,7 @@ def aes_decrypt(key: str, ciphertext: str, iv: str, mode: str = "CBC") -> str:
     elif mode == "GCM":
         cipher = Cipher(
             algorithms.AES(key_bytes),
-            modes.GCM(iv_bytes),
+            modes.GCM(iv_bytes),  # type: ignore[arg-type]
             backend=default_backend(),
         )
         decryptor = cipher.decryptor()
@@ -269,7 +275,7 @@ def rsa_encrypt(public_key_pem: str, data: str) -> str:
     Raises:
         ValueError: If data is too large for the key size.
     """
-    public_key = load_pem_public_key(public_key_pem.encode())  # type: ignore[assignment]
+    public_key = cast("RSAPublicKey", load_pem_public_key(public_key_pem.encode()))
     data_bytes = data.encode()
 
     ciphertext = public_key.encrypt(
@@ -295,7 +301,9 @@ def rsa_decrypt(private_key_pem: str, ciphertext: str) -> str:
     Returns:
         Decrypted string.
     """
-    private_key = load_pem_private_key(private_key_pem.encode(), password=None)  # type: ignore[assignment]
+    private_key = cast(
+        "RSAPrivateKey", load_pem_private_key(private_key_pem.encode(), password=None)
+    )
     ciphertext_bytes = base64.b64decode(ciphertext)
 
     plaintext = private_key.decrypt(
@@ -321,7 +329,9 @@ def rsa_sign(private_key_pem: str, data: str) -> str:
     Returns:
         Base64-encoded signature.
     """
-    private_key = load_pem_private_key(private_key_pem.encode(), password=None)  # type: ignore[assignment]
+    private_key = cast(
+        "RSAPrivateKey", load_pem_private_key(private_key_pem.encode(), password=None)
+    )
     data_bytes = data.encode()
 
     signature = private_key.sign(
@@ -345,7 +355,7 @@ def rsa_verify(public_key_pem: str, data: str, signature: str) -> bool:
     Returns:
         True if signature is valid.
     """
-    public_key = load_pem_public_key(public_key_pem.encode())  # type: ignore[assignment]
+    public_key = cast("RSAPublicKey", load_pem_public_key(public_key_pem.encode()))
     data_bytes = data.encode()
     signature_bytes = base64.b64decode(signature)
 
@@ -625,7 +635,7 @@ def generate_self_signed_cert(
 
 
 @mcp.tool()
-def parse_certificate(certificate_pem: str) -> dict[str, str]:
+def parse_certificate(certificate_pem: str) -> dict[str, Any]:
     """Parse X.509 certificate.
 
     Args:
