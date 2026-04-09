@@ -1,4 +1,9 @@
 from mcp_cryptography import mcp
 
-if __name__ == "__main__":
+
+def main() -> None:
     mcp.run()
+
+
+if __name__ == "__main__":
+    main()
